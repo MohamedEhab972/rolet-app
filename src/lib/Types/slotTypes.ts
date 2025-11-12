@@ -1,0 +1,28 @@
+export interface Coin {
+  id: string;
+  customer_auto_id: string;
+  customer_name: string;
+  customer_number: string;
+  is_orange: string;
+}
+
+export interface Gift {
+  id: number;
+  name: string;
+  image: string;
+  start_date: string;
+  end_date: string;
+  is_orange: string;
+}
+
+export interface Winner {
+  coin_id: number;
+  customer_id: number;
+  gift_id: number;
+}
+
+export interface ApiResponse<T> {
+  status: number;
+  message: string;
+  data: T[];
+}
