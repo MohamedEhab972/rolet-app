@@ -24,10 +24,19 @@ export default function SlotMachine() {
   );
   const [loading, setLoading] = useState(true);
 
-  // modal state
   const [showWinnersModal, setShowWinnersModal] = useState(false);
 
-  // Fetch data once on mount
+  /* ---------------------- Helpers ---------------------- */
+
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  const normalizeImage = (url?: string) => {
+    if (!url) return "";
+    return url.replace(/\.jpg$/i, ".jpeg");
+  };
+
+  /* ---------------------- Fetch Data ---------------------- */
+
   useEffect(() => {
     async function loadData() {
       try {
@@ -35,10 +44,14 @@ export default function SlotMachine() {
           fetchCoins(),
           fetchGifts(),
         ]);
-        console.log("loaded:", coinsData.length, giftsData.length);
+
+        const normalizedGifts = giftsData.map((g) => ({
+          ...g,
+          image: normalizeImage(g.image),
+        }));
 
         setCoins(coinsData);
-        setGifts(giftsData);
+        setGifts(normalizedGifts);
       } catch (error) {
         console.error("Error loading data:", error);
       } finally {
@@ -49,7 +62,7 @@ export default function SlotMachine() {
     loadData();
   }, []);
 
-  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  /* ---------------------- Spin Logic ---------------------- */
 
   const spin = async () => {
     if (spinning || coins.length === 0 || gifts.length === 0) return;
@@ -63,8 +76,6 @@ export default function SlotMachine() {
     await spinReelsSequentially(pickedCoins, pickedGifts);
     await finalizeSpin(audio, pickedCoins, pickedGifts);
   };
-
-  /* ---------------------- Helper Functions ---------------------- */
 
   const resetSpinState = () => {
     setReels(Array(reelsCount).fill("❔"));
@@ -129,17 +140,21 @@ export default function SlotMachine() {
   const spinSingleReel = async (index: number, finalGift: Gift | null) => {
     for (let round = 0; round < 2; round++) {
       for (const gift of gifts) {
-        const cleanImage = gift.image.replace(/\\/g, "");
+        const cleanImage = normalizeImage(gift.image.replace(/\\/g, ""));
+
         setReels((prev) => {
           const newReels = [...prev];
           newReels[index] = cleanImage;
           return newReels;
         });
+
         await sleep(500);
       }
     }
 
-    const finalImage = finalGift?.image?.replace(/\\/g, "") || "❔";
+    const finalImage =
+      normalizeImage(finalGift?.image?.replace(/\\/g, "")) || "❔";
+
     setReels((prev) => {
       const newReels = [...prev];
       newReels[index] = finalImage;
@@ -184,12 +199,9 @@ export default function SlotMachine() {
 
         console.log("Winners payload:", winnersPayload);
 
-        const response = await addWinners(winnersPayload);
-        console.log("Winners saved:", response);
+        await addWinners(winnersPayload);
 
         const refreshedCoins = await fetchCoins();
-        console.log("Coins refreshed:", refreshedCoins);
-
         setCoins(refreshedCoins);
       } catch (error) {
         console.error("Error while saving winners:", error);
@@ -197,7 +209,8 @@ export default function SlotMachine() {
     }, 1000);
   };
 
-  // Loading State
+  /* ---------------------- UI ---------------------- */
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center h-screen text-yellow-400">
@@ -209,24 +222,36 @@ export default function SlotMachine() {
 
   return (
     <>
-      <div className="relative z-20 flex items-center justify-center gap-32 h-full">
-        <div className="text-center flex flex-col justify-center items-center">
-          <Image
-            src="/fonts-without-bg.png"
-            alt="Slot Machine"
-            width={650}
-            height={650}
-          />
+      <div className="relative z-20 py-3 flex items-center justify-center gap-32">
+        <div className="text-center flex flex-col items-center mb-28">
+          <Image src="/logo.png" alt="Logo" width={500} height={650} />
+          <Image src="/GGM.png" alt="GGM" width={550} height={650} />
 
-          <div className="flex gap-12 items-center h-72  px-6 bg-gradient-to-b from-red-900 to-red-950 border-[10px] border-yellow-600 rounded-3xl shadow-[0_0_30px_gold,inset_0_0_20px_rgba(255,255,255,0.3)]">
-            {reels.map((r, idx) => (
-              <SlotReel key={idx} symbol={r} winner={winners[idx]} />
-            ))}
+          <div className="flex my-10 flex-col items-center">
+            <p className="text-yellow-300 font-bold text-xl mb-5 p-3">
+              {new Date().toLocaleDateString(undefined, {
+                weekday: "long",
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              })}
+            </p>
+
+            <div className="flex gap-12 items-center h-80 px-6 bg-gradient-to-b from-red-900 to-red-950 border-[10px] border-yellow-600 rounded-3xl">
+              {reels.map((r, idx) => (
+                <SlotReel
+                  key={idx}
+                  symbol={r}
+                  winner={winners[idx]}
+                  gifts={finalGifts[idx]}
+                />
+              ))}
+            </div>
           </div>
 
           <button
             onClick={() => setShowWinnersModal(true)}
-            className="px-4 py-3 mt-6 rounded-xl bg-white/10 text-white hover:bg-white/20"
+            className="px-4 py-3 mt-6 rounded-xl bg-white/10 text-white"
           >
             Show Winners
           </button>

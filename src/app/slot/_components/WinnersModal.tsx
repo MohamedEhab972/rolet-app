@@ -97,11 +97,7 @@ export default function WinnersModal({
               return (
                 <div
                   key={w.customer_auto_id + "-" + idx}
-                  className={`flex gap-4 items-center p-3 rounded-md border transition-all ${
-                    w.is_orange === "1"
-                      ? "bg-orange-500/10 border-orange-400 shadow-[0_0_20px_orange]"
-                      : "bg-[#ffffff0a] border-green-600/40 hover:bg-green-600/10"
-                  }`}
+                  className={`flex gap-4 items-center p-3 rounded-md border transition-allbg-[#ffffff0a] border-green-600/40 hover:bg-green-600/10`}
                 >
                   {/* Gift Image */}
                   <div className="w-16 h-16 flex-none rounded-md overflow-hidden bg-black/40 border border-green-600 relative">
@@ -126,9 +122,6 @@ export default function WinnersModal({
                       <div>
                         <div className="text-lg font-bold text-green-300 drop-shadow-sm flex items-center gap-1">
                           {w.customer_name}
-                          {w.is_orange === "1" && (
-                            <span className="text-orange-400 text-xl">🔶</span>
-                          )}
                         </div>
                         <div className="text-sm text-gray-300">
                           {w.customer_number}

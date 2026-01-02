@@ -1,34 +1,28 @@
+// import FallingLogo from "./_components/FallingLogo";
+import Image from "next/image";
 import MusicToggle from "./_components/MusicToggle";
 import SlotMachine from "./_components/SlotMachine";
 import SnowEffect from "./_components/SnowEffect";
 
 export default function SlotPage() {
-  // const logos = Array.from({ length: 15 }, () => ({
-  //   id: Math.random(),
-  //   left: `${Math.random() * 90}%`,
-  //   duration: 6 + Math.random() * 10,
-  // }));
-
   return (
-    <section className="relative h-screen overflow-hidden flex items-center justify-center bg-[url('/bg1.jpg')] bg-cover bg-center bg-no-repeat">
+    <section className="relative min-h-screen overflow-hidden flex items-center justify-center bg-[url('/bg1.jpg')] bg-cover bg-center bg-no-repeat">
       {/* 🎶 Music Control */}
       <MusicToggle />
-
-      {/* ❄️ Falling decorations
-      {logos.map((logo) => (
-        <FallingLogo key={logo.id} left={logo.left} duration={logo.duration} />
-      ))} */}
 
       {/* 🎰 Slot Machine */}
       <div className="relative z-20">
         <SlotMachine />
       </div>
 
-      {/* 🌟 Overlay */}
-      {/* <div className="absolute inset-0 bg-gradient-to-b from-black/50 to-green-900/10 pointer-events-none" /> */}
-
-      {/* ❄️ Snow moved here */}
+      {/* ❄️ Snow */}
       <SnowEffect />
+
+      {/* 🍊 Powered By Orange */}
+      <div className="absolute bottom-0 w-full flex items-center justify-between px-28 gap-5 mb-4 z-1">
+        <Image src="/Orange 2.png" alt="Orange" width={430} height={300} />
+        <Image src="/02.png" alt="Orange" width={600} height={300} />
+      </div>
     </section>
   );
 }

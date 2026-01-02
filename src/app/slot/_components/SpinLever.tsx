@@ -11,7 +11,7 @@ export default function SpinLever({
 }) {
   return (
     <motion.div
-      className="relative w-8 h-48 mt-20 rounded-full bg-gradient-to-b from-yellow-400 to-yellow-700 flex justify-center cursor-pointer origin-top shadow-lg"
+      className="relative w-8 h-48 mt-32 rounded-full bg-gradient-to-b from-yellow-400 to-yellow-700 flex justify-center cursor-pointer origin-top shadow-lg"
       style={{ transform: "rotateZ(-15deg)" }}
       onClick={onClick}
       animate={spinning ? { rotateZ: 35, y: 40 } : { rotateZ: 15, y: 0 }}

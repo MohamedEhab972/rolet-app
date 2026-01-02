@@ -17,7 +17,7 @@ export async function addWinners(winners: Winner[]) {
     let data;
     try {
       data = text ? JSON.parse(text) : null;
-    } catch (parseErr) {
+    } catch {
       data = text;
     }
 
