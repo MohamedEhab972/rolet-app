@@ -1,8 +1,9 @@
 "use client";
 
+import { memo } from "react";
 import { motion } from "framer-motion";
 
-export default function SpinLever({
+function SpinLever({
   spinning,
   onClick,
 }: {
@@ -25,3 +26,5 @@ export default function SpinLever({
     </motion.div>
   );
 }
+
+export default memo(SpinLever);

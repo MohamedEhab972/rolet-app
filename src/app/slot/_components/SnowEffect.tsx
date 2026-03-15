@@ -1,22 +1,29 @@
 "use client";
 
+import { memo, useMemo } from "react";
 import Image from "next/image";
 
-export default function SnowEffect() {
+function SnowEffect() {
+  const flakes = useMemo(
+    () =>
+      Array.from({ length: 40 }).map(() => ({
+        left: `${Math.random() * 100}%`,
+        top: `${Math.random() * -100}px`,
+        fontSize: `${Math.random() * 16 + 12}px`,
+        animationDuration: `${Math.random() * 6 + 6}s`,
+        animationDelay: `${Math.random() * 5}s`,
+      })),
+    []
+  );
+
   return (
     <>
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {Array.from({ length: 40 }).map((_, i) => (
+        {flakes.map((style, i) => (
           <div
             key={i}
             className="absolute text-white opacity-60 animate-snow"
-            style={{
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * -100}px`,
-              fontSize: `${Math.random() * 16 + 12}px`,
-              animationDuration: `${Math.random() * 6 + 6}s`,
-              animationDelay: `${Math.random() * 5}s`,
-            }}
+            style={style}
           >
             <Image src="/Coin.png" alt="Snowflake" width={70} height={70} />
           </div>
@@ -41,3 +48,5 @@ export default function SnowEffect() {
     </>
   );
 }
+
+export default memo(SnowEffect);

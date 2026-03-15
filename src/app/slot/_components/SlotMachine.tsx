@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import SlotReel from "./SlotReel";
 import SpinLever from "./SpinLever";
 import { Coin, Gift, Winner } from "@/lib/Types/slotTypes";
@@ -9,35 +9,77 @@ import WinnersModal from "./WinnersModal";
 import { addWinners } from "@/lib/actions/add-winners";
 import Image from "next/image";
 
-export default function SlotMachine() {
+const EMPTY_SYMBOL = "-";
+
+export default function SlotMachine({
+  initialCoins,
+  initialGifts,
+}: {
+  initialCoins: Coin[];
+  initialGifts: Gift[];
+}) {
   const reelsCount = 5;
 
-  const [reels, setReels] = useState<string[]>(Array(reelsCount).fill("❔"));
+  const [reels, setReels] = useState<string[]>(
+    Array(reelsCount).fill(EMPTY_SYMBOL)
+  );
   const [spinning, setSpinning] = useState(false);
-  const [coins, setCoins] = useState<Coin[]>([]);
-  const [gifts, setGifts] = useState<Gift[]>([]);
+  const [coins, setCoins] = useState<Coin[]>(initialCoins);
+
+  const normalizeImage = useCallback((url?: string) => {
+    if (!url) return "";
+    return url.replace(/\.jpg$/i, ".jpeg");
+  }, []);
+
+  const normalizedInitialGifts = useMemo(
+    () =>
+      initialGifts.map((g) => ({
+        ...g,
+        image: normalizeImage(g.image),
+      })),
+    [initialGifts, normalizeImage]
+  );
+
+  const [gifts, setGifts] = useState<Gift[]>(normalizedInitialGifts);
   const [winners, setWinners] = useState<(Coin | null)[]>(
     Array(reelsCount).fill(null)
   );
   const [finalGifts, setFinalGifts] = useState<(Gift | null)[]>(
     Array(reelsCount).fill(null)
   );
-  const [loading, setLoading] = useState(true);
 
   const [showWinnersModal, setShowWinnersModal] = useState(false);
+  const openWinnersModal = useCallback(() => setShowWinnersModal(true), []);
+  const closeWinnersModal = useCallback(() => setShowWinnersModal(false), []);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const finalizeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /* ---------------------- Helpers ---------------------- */
 
-  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const sleep = useCallback((ms: number) => new Promise((r) => setTimeout(r, ms)), []);
 
-  const normalizeImage = (url?: string) => {
-    if (!url) return "";
-    return url.replace(/\.jpg$/i, ".jpeg");
-  };
-
-  /* ---------------------- Fetch Data ---------------------- */
+  /* ---------------------- Cleanup ---------------------- */
 
   useEffect(() => {
+    return () => {
+      if (finalizeTimerRef.current) {
+        clearTimeout(finalizeTimerRef.current);
+      }
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+    };
+  }, []);
+
+  /* ---------------------- Fallback Fetch ---------------------- */
+
+  useEffect(() => {
+    if (coins.length > 0 && gifts.length > 0) return;
+
+    let ignore = false;
+
     async function loadData() {
       try {
         const [coinsData, giftsData] = await Promise.all([
@@ -45,52 +87,51 @@ export default function SlotMachine() {
           fetchGifts(),
         ]);
 
-        const normalizedGifts = giftsData.map((g) => ({
-          ...g,
-          image: normalizeImage(g.image),
-        }));
+        if (ignore) return;
 
-        setCoins(coinsData);
-        setGifts(normalizedGifts);
+        if (coinsData.length > 0) setCoins(coinsData);
+        if (giftsData.length > 0) {
+          setGifts(
+            giftsData.map((g) => ({
+              ...g,
+              image: normalizeImage(g.image),
+            }))
+          );
+        }
       } catch (error) {
         console.error("Error loading data:", error);
-      } finally {
-        setLoading(false);
       }
     }
 
     loadData();
-  }, []);
+
+    return () => {
+      ignore = true;
+    };
+  }, [coins.length, gifts.length, normalizeImage, fetchCoins, fetchGifts]);
 
   /* ---------------------- Spin Logic ---------------------- */
 
-  const spin = async () => {
-    if (spinning || coins.length === 0 || gifts.length === 0) return;
-
-    setSpinning(true);
-    resetSpinState();
-
-    const audio = playSlotAudio();
-    const { pickedCoins, pickedGifts } = prepareSpinData();
-
-    await spinReelsSequentially(pickedCoins, pickedGifts);
-    await finalizeSpin(audio, pickedCoins, pickedGifts);
-  };
-
-  const resetSpinState = () => {
-    setReels(Array(reelsCount).fill("❔"));
+  const resetSpinState = useCallback(() => {
+    setReels(Array(reelsCount).fill(EMPTY_SYMBOL));
     setWinners(Array(reelsCount).fill(null));
     setFinalGifts(Array(reelsCount).fill(null));
-  };
+  }, [reelsCount]);
 
-  const playSlotAudio = () => {
+  const playSlotAudio = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+
     const audio = new Audio("/slot-machine-coin-payout-1-188227.mp3");
     audio.loop = true;
     audio.play();
+    audioRef.current = audio;
     return audio;
-  };
+  }, []);
 
-  const prepareSpinData = () => {
+  const prepareSpinData = useCallback(() => {
     let availableCoins = [...coins];
     const pickedCoins: typeof coins = [];
 
@@ -124,117 +165,132 @@ export default function SlotMachine() {
       .map((g) => g ?? null);
 
     return { pickedCoins, pickedGifts };
-  };
+  }, [coins, gifts, reelsCount]);
 
-  const spinReelsSequentially = async (
-    pickedCoins: typeof coins,
-    pickedGifts: (Gift | null)[]
-  ) => {
-    for (let i = 0; i < reelsCount; i++) {
-      await spinSingleReel(i, pickedGifts[i]);
-      updateWinnerAndGift(i, pickedCoins[i], pickedGifts[i]);
-      await sleep(2000);
-    }
-  };
+  const spinSingleReel = useCallback(
+    async (index: number, finalGift: Gift | null) => {
+      for (let round = 0; round < 2; round++) {
+        for (const gift of gifts) {
+          const cleanImage = normalizeImage(gift.image.replace(/\\/g, ""));
 
-  const spinSingleReel = async (index: number, finalGift: Gift | null) => {
-    for (let round = 0; round < 2; round++) {
-      for (const gift of gifts) {
-        const cleanImage = normalizeImage(gift.image.replace(/\\/g, ""));
+          setReels((prev) => {
+            const newReels = [...prev];
+            newReels[index] = cleanImage;
+            return newReels;
+          });
 
-        setReels((prev) => {
-          const newReels = [...prev];
-          newReels[index] = cleanImage;
-          return newReels;
-        });
-
-        await sleep(500);
+          await sleep(500);
+        }
       }
-    }
 
-    const finalImage =
-      normalizeImage(finalGift?.image?.replace(/\\/g, "")) || "❔";
+      const finalImage =
+        normalizeImage(finalGift?.image?.replace(/\\/g, "")) || EMPTY_SYMBOL;
 
-    setReels((prev) => {
-      const newReels = [...prev];
-      newReels[index] = finalImage;
-      return newReels;
-    });
-  };
+      setReels((prev) => {
+        const newReels = [...prev];
+        newReels[index] = finalImage;
+        return newReels;
+      });
+    },
+    [gifts, normalizeImage, sleep]
+  );
 
-  const updateWinnerAndGift = (
-    index: number,
-    coin: Coin | null,
-    gift: Gift | null
-  ) => {
-    setWinners((prev) => {
-      const newWinners = [...prev];
-      newWinners[index] = coin || null;
-      return newWinners;
-    });
+  const updateWinnerAndGift = useCallback(
+    (index: number, coin: Coin | null, gift: Gift | null) => {
+      setWinners((prev) => {
+        const newWinners = [...prev];
+        newWinners[index] = coin || null;
+        return newWinners;
+      });
 
-    setFinalGifts((prev) => {
-      const newF = [...prev];
-      newF[index] = gift || null;
-      return newF;
-    });
-  };
+      setFinalGifts((prev) => {
+        const newF = [...prev];
+        newF[index] = gift || null;
+        return newF;
+      });
+    },
+    []
+  );
 
-  const finalizeSpin = async (
-    audio: HTMLAudioElement,
-    pickedCoins: typeof coins,
-    pickedGifts: (Gift | null)[]
-  ) => {
-    setTimeout(async () => {
-      setSpinning(false);
-      audio.pause();
-      audio.currentTime = 0;
-
-      try {
-        const winnersPayload: Winner[] = pickedCoins.map((coin, index) => ({
-          coin_id: Number(coin.id),
-          customer_id: Number(coin.customer_auto_id),
-          gift_id: Number(pickedGifts[index]?.id ?? 0),
-        }));
-
-        console.log("Winners payload:", winnersPayload);
-
-        await addWinners(winnersPayload);
-
-        const refreshedCoins = await fetchCoins();
-        setCoins(refreshedCoins);
-      } catch (error) {
-        console.error("Error while saving winners:", error);
+  const spinReelsSequentially = useCallback(
+    async (pickedCoins: typeof coins, pickedGifts: (Gift | null)[]) => {
+      for (let i = 0; i < reelsCount; i++) {
+        await spinSingleReel(i, pickedGifts[i]);
+        updateWinnerAndGift(i, pickedCoins[i], pickedGifts[i]);
+        await sleep(2000);
       }
-    }, 1000);
-  };
+    },
+    [reelsCount, spinSingleReel, updateWinnerAndGift, sleep]
+  );
+
+  const finalizeSpin = useCallback(
+    (audio: HTMLAudioElement, pickedCoins: typeof coins, pickedGifts: (Gift | null)[]) => {
+      if (finalizeTimerRef.current) {
+        clearTimeout(finalizeTimerRef.current);
+      }
+
+      finalizeTimerRef.current = setTimeout(async () => {
+        setSpinning(false);
+        audio.pause();
+        audio.currentTime = 0;
+
+        try {
+          const winnersPayload: Winner[] = pickedCoins.map((coin, index) => ({
+            coin_id: Number(coin.id),
+            customer_id: Number(coin.customer_auto_id),
+            gift_id: Number(pickedGifts[index]?.id ?? 0),
+          }));
+
+          console.log("Winners payload:", winnersPayload);
+
+          await addWinners(winnersPayload);
+
+          const refreshedCoins = await fetchCoins();
+          setCoins(refreshedCoins);
+        } catch (error) {
+          console.error("Error while saving winners:", error);
+        }
+      }, 1000);
+    },
+    [addWinners, fetchCoins]
+  );
+
+  const spin = useCallback(async () => {
+    if (spinning || coins.length === 0 || gifts.length === 0) return;
+
+    setSpinning(true);
+    resetSpinState();
+
+    const audio = playSlotAudio();
+    const { pickedCoins, pickedGifts } = prepareSpinData();
+
+    await spinReelsSequentially(pickedCoins, pickedGifts);
+    finalizeSpin(audio, pickedCoins, pickedGifts);
+  }, [spinning, coins.length, gifts.length, resetSpinState, playSlotAudio, prepareSpinData, spinReelsSequentially, finalizeSpin]);
 
   /* ---------------------- UI ---------------------- */
 
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center h-screen text-yellow-400">
-        <div className="h-16 w-16 animate-spin mb-4 border-4 border-yellow-400 rounded-full border-t-transparent" />
-        <p className="text-2xl font-semibold">Loading data...</p>
-      </div>
-    );
-  }
+  const dateLabel = useMemo(
+    () =>
+      new Date().toLocaleDateString(undefined, {
+        weekday: "long",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }),
+    []
+  );
 
   return (
     <>
       <div className="relative z-20 py-3 flex items-center justify-center gap-32">
         <div className="text-center flex flex-col items-center mb-28">
-          <Image src="/logo.png" alt="Logo" width={500} height={650} />
-          <Image src="/GGM.png" alt="GGM" width={550} height={650} />
+          <Image src="/logo.png" alt="Logo" width={500} height={650} priority />
+          <Image src="/GGM.png" alt="GGM" width={550} height={650} priority />
 
           <div className="flex my-10 flex-col items-center">
             <p className="text-yellow-300 font-bold text-xl mb-5 p-3">
-              {new Date().toLocaleDateString(undefined, {
-                weekday: "long",
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-              })}
+              {dateLabel}
             </p>
 
             <div className="flex gap-12 items-center h-80 px-6 bg-gradient-to-b from-red-900 to-red-950 border-[10px] border-yellow-600 rounded-3xl">
@@ -250,7 +306,7 @@ export default function SlotMachine() {
           </div>
 
           <button
-            onClick={() => setShowWinnersModal(true)}
+            onClick={openWinnersModal}
             className="px-4 py-3 mt-6 rounded-xl bg-white/10 text-white"
           >
             Show Winners
@@ -262,7 +318,7 @@ export default function SlotMachine() {
 
       <WinnersModal
         open={showWinnersModal}
-        onClose={() => setShowWinnersModal(false)}
+        onClose={closeWinnersModal}
         winners={winners}
         gifts={finalGifts}
       />

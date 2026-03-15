@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { memo, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import { Coin, Gift } from "@/lib/Types/slotTypes";
@@ -11,16 +11,16 @@ interface SlotReelProps {
   gifts?: Gift | null;
 }
 
-export default function SlotReel({ symbol, winner, gifts }: SlotReelProps) {
-  const [currentSymbol, setCurrentSymbol] = useState(symbol);
+function SlotReel({ symbol, winner, gifts }: SlotReelProps) {
+  const giftNamePreview = useMemo(() => {
+    if (!gifts?.name) return "";
+    return gifts.name.split(" ").slice(0, 3).join(" ");
+  }, [gifts?.name]);
 
-  useEffect(() => {
-    setCurrentSymbol(symbol);
-  }, [symbol]);
-
-  const giftNamePreview = gifts?.name
-    ? gifts.name.split(" ").slice(0, 3).join(" ")
-    : "";
+  const isImage =
+    symbol.endsWith(".jpg") ||
+    symbol.endsWith(".png") ||
+    symbol.endsWith(".jpeg");
 
   return (
     <div className="relative py-8 w-44 h-64 bg-gradient-to-b from-gray-900 to-black border-4 border-yellow-500 rounded-2xl flex flex-col items-center justify-center overflow-hidden shadow-[0_0_15px_rgba(255,215,0,0.5)]">
@@ -32,31 +32,23 @@ export default function SlotReel({ symbol, winner, gifts }: SlotReelProps) {
 
       <AnimatePresence mode="wait">
         <motion.div
-          key={currentSymbol}
+          key={symbol}
           initial={{ y: -80, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 80, opacity: 0 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
           className="my-4 flex justify-center items-center"
         >
-          {currentSymbol.endsWith(".jpg") ||
-          currentSymbol.endsWith(".png") ||
-          currentSymbol.endsWith(".jpeg") ? (
+          {isImage ? (
             <Image
-              src={
-                currentSymbol.startsWith("http")
-                  ? currentSymbol
-                  : `${currentSymbol}`
-              }
+              src={symbol.startsWith("http") ? symbol : `${symbol}`}
               alt="Gift"
               width={100}
               height={100}
               className="object-cover h-28 w-full rounded-xl border-2 border-yellow-400"
             />
           ) : (
-            <span className="text-6xl font-bold text-white">
-              {currentSymbol}
-            </span>
+            <span className="text-6xl font-bold text-white">{symbol}</span>
           )}
         </motion.div>
       </AnimatePresence>
@@ -69,3 +61,5 @@ export default function SlotReel({ symbol, winner, gifts }: SlotReelProps) {
     </div>
   );
 }
+
+export default memo(SlotReel);

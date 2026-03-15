@@ -1,11 +1,11 @@
 "use client";
 
 import { Coin, Gift } from "@/lib/Types/slotTypes";
-import React from "react";
+import { memo, useMemo } from "react";
 import { X } from "lucide-react";
 import Image from "next/image";
 
-export default function WinnersModal({
+function WinnersModal({
   open,
   onClose,
   winners,
@@ -16,6 +16,18 @@ export default function WinnersModal({
   winners: (Coin | null)[];
   gifts: (Gift | null)[];
 }) {
+  const snowflakes = useMemo(
+    () =>
+      Array.from({ length: 20 }).map(() => ({
+        left: `${Math.random() * 100}%`,
+        top: `${Math.random() * -50}px`,
+        fontSize: `${Math.random() * 16 + 10}px`,
+        animationDuration: `${Math.random() * 5 + 5}s`,
+        animationDelay: `${Math.random() * 5}s`,
+      })),
+    []
+  );
+
   if (!open) return null;
 
   return (
@@ -39,17 +51,11 @@ export default function WinnersModal({
 
       {/* ❄️ Snowflakes animation */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {Array.from({ length: 20 }).map((_, i) => (
+        {snowflakes.map((style, i) => (
           <div
             key={i}
             className="absolute text-white opacity-70 animate-snow"
-            style={{
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * -50}px`,
-              fontSize: `${Math.random() * 16 + 10}px`,
-              animationDuration: `${Math.random() * 5 + 5}s`,
-              animationDelay: `${Math.random() * 5}s`,
-            }}
+            style={style}
           >
             ❄️
           </div>
@@ -97,7 +103,7 @@ export default function WinnersModal({
               return (
                 <div
                   key={w.customer_auto_id + "-" + idx}
-                  className={`flex gap-4 items-center p-3 rounded-md border transition-allbg-[#ffffff0a] border-green-600/40 hover:bg-green-600/10`}
+                  className={`flex gap-4 items-center p-3 rounded-md border transition-all bg-[#ffffff0a] border-green-600/40 hover:bg-green-600/10`}
                 >
                   {/* Gift Image */}
                   <div className="w-16 h-16 flex-none rounded-md overflow-hidden bg-black/40 border border-green-600 relative">
@@ -192,3 +198,5 @@ export default function WinnersModal({
     </div>
   );
 }
+
+export default memo(WinnersModal);
