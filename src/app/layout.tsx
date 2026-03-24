@@ -18,6 +18,11 @@ const greatWhite = localFont({
   variable: "--font-great-white",
   weight: "100 900",
 });
+const museoSans = localFont({
+  src: "./fonts/MuseoSans_700.otf",
+  variable: "--font-museo-sans",
+  weight: "700",
+});
 
 export const metadata: Metadata = {
   title: "Golden Slot Machine",
@@ -32,7 +37,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${greatWhite.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${greatWhite.variable} ${museoSans.variable} antialiased`}
       >
         <ScreenRecorder />
         <main>{children}</main>

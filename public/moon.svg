@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" fill="none">
+  <defs>
+    <radialGradient id="crescentGrad" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#5a8fe0"/>
+      <stop offset="50%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#0a1640"/>
+    </radialGradient>
+    <radialGradient id="shineGrad" cx="28%" cy="22%" r="45%">
+      <stop offset="0%" stop-color="#a0c4ff" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#1e3a8a" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softglow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0.12  0 0 0 0 0.23  0 0 0 0 0.54  0 0 0 0.5 0"/>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <mask id="crescentMask">
+      <circle cx="95" cy="110" r="75" fill="white"/>
+      <circle cx="122" cy="97"  r="63" fill="black"/>
+    </mask>
+  </defs>
+
+  <!-- Crescent body -->
+  <circle
+    cx="95" cy="110" r="75"
+    fill="url(#crescentGrad)"
+    mask="url(#crescentMask)"
+    filter="url(#softglow)"
+  />
+
+  <!-- Shine overlay -->
+  <circle
+    cx="95" cy="110" r="75"
+    fill="url(#shineGrad)"
+    mask="url(#crescentMask)"
+  />
+
+  <!-- Bright outer edge -->
+  <circle
+    cx="95" cy="110" r="75"
+    stroke="#7aaaee"
+    stroke-width="2"
+    fill="none"
+    mask="url(#crescentMask)"
+    opacity="0.45"
+  />
+
+  <!-- Crater dots -->
+  <circle cx="68"  cy="88"  r="3"   fill="#0a1640" opacity="0.3"  mask="url(#crescentMask)"/>
+  <circle cx="55"  cy="125" r="4"   fill="#0a1640" opacity="0.25" mask="url(#crescentMask)"/>
+  <circle cx="78"  cy="150" r="2.5" fill="#0a1640" opacity="0.28" mask="url(#crescentMask)"/>
+</svg>

@@ -1,10 +1,8 @@
-import { ApiResponse, Coin, Gift } from "../Types/slotTypes";
+import type { ApiResponse, Coin, Gift, RamadanCustomer } from "../Types/slotTypes";
 
 type FetchOptions = RequestInit & {
   next?: { revalidate?: number };
 };
-
-// const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
 
 export async function fetchCoins(options: FetchOptions = {}): Promise<Coin[]> {
   try {
@@ -13,7 +11,6 @@ export async function fetchCoins(options: FetchOptions = {}): Promise<Coin[]> {
       ...options,
     });
     const data: ApiResponse<Coin> = await res.json();
-
     return data.data;
   } catch (error) {
     console.error("Error fetching coins:", error);
@@ -32,6 +29,20 @@ export async function fetchGifts(options: FetchOptions = {}): Promise<Gift[]> {
     return data.data;
   } catch (error) {
     console.error("Error fetching gifts:", error);
+    return [];
+  }
+}
+
+export async function fetchRamadanCoins(): Promise<RamadanCustomer[]> {
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL}/ramadan-coins`, {
+      cache: "no-store",
+    });
+    const data: { status: number; message: string; data: RamadanCustomer[] } =
+      await res.json();
+    return data.data ?? [];
+  } catch (error) {
+    console.error("Error fetching ramadan coins:", error);
     return [];
   }
 }

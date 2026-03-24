@@ -1,52 +1,37 @@
 "use client";
 
 import { memo, useMemo } from "react";
-import Image from "next/image";
 
-function SnowEffect() {
-  const flakes = useMemo(
+type Particle = {
+  left: string;
+  top: string;
+  fontSize: string;
+  animationDuration: string;
+  animationDelay: string;
+};
+
+function RamadanEffect() {
+  const particles = useMemo<Particle[]>(
     () =>
       Array.from({ length: 40 }).map(() => ({
         left: `${Math.random() * 100}%`,
-        top: `${Math.random() * -100}px`,
+        top: `${Math.random() * -120}px`,
         fontSize: `${Math.random() * 16 + 12}px`,
         animationDuration: `${Math.random() * 6 + 6}s`,
         animationDelay: `${Math.random() * 5}s`,
       })),
-    []
+    [],
   );
 
   return (
-    <>
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {flakes.map((style, i) => (
-          <div
-            key={i}
-            className="absolute text-white opacity-60 animate-snow"
-            style={style}
-          >
-            <Image src="/Coin.png" alt="Snowflake" width={70} height={70} />
-          </div>
-        ))}
-      </div>
-
-      <style jsx global>{`
-        @keyframes snow {
-          0% {
-            transform: translateY(0) rotate(0deg);
-            opacity: 1;
-          }
-          100% {
-            transform: translateY(110vh) rotate(360deg);
-            opacity: 0;
-          }
-        }
-        .animate-snow {
-          animation: snow linear infinite;
-        }
-      `}</style>
-    </>
+    <div className="absolute inset-0 overflow-hidden pointer-events-none">
+      {particles.map((p, i) => (
+        <div key={i} className="absolute animate-fall" style={p}>
+          🌙
+        </div>
+      ))}
+    </div>
   );
 }
 
-export default memo(SnowEffect);
+export default memo(RamadanEffect);

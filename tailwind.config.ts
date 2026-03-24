@@ -10,6 +10,7 @@ const config: Config = {
     extend: {
       fontFamily: {
         greatWhite: ["var(--font-great-white)", "sans-serif"],
+        "museo-sans": ["var(--font-museo-sans)", "sans-serif"],
       },
       colors: {
         background: "var(--background)",
