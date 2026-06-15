@@ -29,11 +29,6 @@ export interface ApiResponse<T> {
 
 export interface RamadanCustomer {
   coin_id: string;
-  customer_auto_id: string;
-  customer_name: string;
-  customer_phone: string;
-  trans_time: string;
-  store_id: string;
 }
 
 export interface RamadanCoinsData {

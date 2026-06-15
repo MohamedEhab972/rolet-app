@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node -e \"const {execSync} = require\\(''child_process''\\); const fs = require\\(''fs''\\); const buf = fs.readFileSync\\(''public/moon.png''\\); console.log\\(''File size:'', buf.length, ''bytes''\\); const width = buf.readUInt32BE\\(16\\); const height = buf.readUInt32BE\\(20\\); console.log\\(''Dimensions:'', width, ''x'', height\\);\")",
+      "Bash(npm install:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)"
+    ]
+  }
+}
